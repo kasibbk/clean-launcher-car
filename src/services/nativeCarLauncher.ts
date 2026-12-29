@@ -1,6 +1,6 @@
 import { NativeEventEmitter, NativeModules, Platform } from 'react-native';
 import { ACCENT_PALETTE, FALLBACK_CAR_APPS } from '../data/fallbackData';
-import { CarAppItem, CarTelemetry, VehicleDeviceInfo } from '../types/car';
+import { CarAppItem, CarTelemetry, NowPlayingState, VehicleDeviceInfo } from '../types/car';
 
 type MediaKeyAction = 'PLAY_PAUSE' | 'NEXT' | 'PREVIOUS' | 'STOP';
 
@@ -23,6 +23,11 @@ interface CarLauncherNativeModule {
   startTelemetry(): void;
   stopTelemetry(): void;
   getVehicleDeviceInfo(): Promise<VehicleDeviceInfo>;
+  hasMediaListenerAccess(): Promise<boolean>;
+  openNotificationListenerSettings(): Promise<boolean>;
+  getNowPlaying(): Promise<NowPlayingState>;
+  startMediaSessionTracking(): void;
+  stopMediaSessionTracking(): void;
   sendMediaKey(action: MediaKeyAction): Promise<boolean>;
   toggleMute(): Promise<boolean>;
   isDefaultLauncher(): Promise<boolean>;
@@ -192,6 +197,60 @@ export async function sendMediaKey(action: MediaKeyAction): Promise<boolean> {
   } catch {
     return false;
   }
+}
+
+export async function hasMediaListenerAccess(): Promise<boolean> {
+  if (!isNativeCarLauncherAvailable() || !nativeModule?.hasMediaListenerAccess) return false;
+  try {
+    return await nativeModule.hasMediaListenerAccess();
+  } catch {
+    return false;
+  }
+}
+
+export async function openNotificationListenerSettings(): Promise<boolean> {
+  if (!isNativeCarLauncherAvailable() || !nativeModule?.openNotificationListenerSettings) {
+    return false;
+  }
+  try {
+    return await nativeModule.openNotificationListenerSettings();
+  } catch {
+    return false;
+  }
+}
+
+export async function getNowPlaying(): Promise<NowPlayingState | null> {
+  if (!isNativeCarLauncherAvailable() || !nativeModule?.getNowPlaying) return null;
+  try {
+    return await nativeModule.getNowPlaying();
+  } catch {
+    return null;
+  }
+}
+
+export function startMediaSessionTracking(): void {
+  if (isNativeCarLauncherAvailable() && nativeModule?.startMediaSessionTracking) {
+    nativeModule.startMediaSessionTracking();
+  }
+}
+
+export function stopMediaSessionTracking(): void {
+  if (isNativeCarLauncherAvailable() && nativeModule?.stopMediaSessionTracking) {
+    nativeModule.stopMediaSessionTracking();
+  }
+}
+
+export function subscribeMediaSession(
+  listener: (state: NowPlayingState) => void
+): () => void {
+  if (!isNativeCarLauncherAvailable() || !nativeModule) {
+    return () => {};
+  }
+  const emitter = new NativeEventEmitter(nativeModule as any);
+  const sub = emitter.addListener('mediaSessionChanged', (data) => {
+    listener(data as NowPlayingState);
+  });
+  return () => sub.remove();
 }
 
 export async function toggleNativeMute(): Promise<boolean | null> {

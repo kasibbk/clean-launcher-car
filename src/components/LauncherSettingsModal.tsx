@@ -19,9 +19,11 @@ interface LauncherSettingsModalProps {
   settings: CarLauncherSettings;
   isNative: boolean;
   isDefaultHome: boolean;
+  hasMediaAccess: boolean;
   onUpdateSettings: (patch: Partial<CarLauncherSettings>) => void;
   onPickBackgroundImage: () => void;
   onOpenSystemSettings: () => void;
+  onOpenMediaAccessSettings: () => void;
   onRequestDefaultLauncher: () => void;
   onRefreshApps: () => void;
   onClose: () => void;
@@ -32,9 +34,11 @@ export function LauncherSettingsModal({
   settings,
   isNative,
   isDefaultHome,
+  hasMediaAccess,
   onUpdateSettings,
   onPickBackgroundImage,
   onOpenSystemSettings,
+  onOpenMediaAccessSettings,
   onRequestDefaultLauncher,
   onRefreshApps,
   onClose,
@@ -83,6 +87,23 @@ export function LauncherSettingsModal({
                   />
                   <Text style={styles.topActionText}>
                     {isDefaultHome ? 'Default Home Screen' : 'Set as Default Home'}
+                  </Text>
+                </TouchCard>
+
+                <TouchCard
+                  onPress={() => {
+                    onOpenMediaAccessSettings();
+                    onClose();
+                  }}
+                  style={[styles.topActionBtn, !hasMediaAccess && styles.accentBtn]}
+                >
+                  <Ionicons
+                    name={hasMediaAccess ? 'checkmark-circle' : 'musical-notes-outline'}
+                    size={17}
+                    color={hasMediaAccess ? COLORS.accentEmerald : COLORS.accentAmber}
+                  />
+                  <Text style={styles.topActionText}>
+                    {hasMediaAccess ? 'Live Media Access On' : 'Enable Live Media Access'}
                   </Text>
                 </TouchCard>
               </View>

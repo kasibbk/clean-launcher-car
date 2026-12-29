@@ -169,7 +169,7 @@ export function CarLauncherScreen() {
       <StatusBar barStyle="light-content" />
       <CockpitBackground
         dayPeriod={clock.dayPeriod}
-        accentColor={media.currentTrack.accentColor}
+        accentColor={media.currentTrack?.accentColor ?? COLORS.accentCyan}
         backgroundImageUri={settings.backgroundImageUri}
       />
 
@@ -219,6 +219,8 @@ export function CarLauncherScreen() {
               isPlaying={media.isPlaying}
               isMuted={media.isMuted}
               isNativeMedia={media.isNative}
+              hasMediaAccess={media.hasMediaAccess}
+              onOpenMediaAccessSettings={media.openMediaAccessSettings}
               pinnedApps={apps.pinnedApps}
               onPlayPause={media.playPause}
               onPrevious={media.previous}
@@ -296,12 +298,14 @@ export function CarLauncherScreen() {
         settings={settings}
         isNative={apps.isNative}
         isDefaultHome={isDefaultHome}
+        hasMediaAccess={media.hasMediaAccess}
         onUpdateSettings={(patch) => {
           updateSettings(patch);
           showToast('Settings saved');
         }}
         onPickBackgroundImage={handlePickWallpaper}
         onOpenSystemSettings={handleOpenSystemSettings}
+        onOpenMediaAccessSettings={media.openMediaAccessSettings}
         onRequestDefaultLauncher={handleRequestDefault}
         onRefreshApps={() => {
           apps.refreshApps();

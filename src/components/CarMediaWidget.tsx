@@ -6,10 +6,12 @@ import { CarAppItem, MediaTrack } from '../types/car';
 import { TouchCard } from './TouchCard';
 
 interface CarMediaWidgetProps {
-  track: MediaTrack;
+  track: MediaTrack | null;
   isPlaying: boolean;
   isMuted: boolean;
   isNativeMedia: boolean;
+  hasMediaAccess: boolean;
+  onOpenMediaAccessSettings: () => void;
   pinnedApps: CarAppItem[];
   onPlayPause: () => void;
   onPrevious: () => void;
@@ -24,6 +26,8 @@ export function CarMediaWidget({
   isPlaying,
   isMuted,
   isNativeMedia,
+  hasMediaAccess,
+  onOpenMediaAccessSettings,
   pinnedApps,
   onPlayPause,
   onPrevious,
@@ -32,39 +36,77 @@ export function CarMediaWidget({
   onPressApp,
   onLongPressApp,
 }: CarMediaWidgetProps) {
+  const needsPermission = isNativeMedia && !hasMediaAccess;
+  const accent = track?.accentColor ?? COLORS.accentCyan;
+
+  const nowPlayingBody = (
+    <View style={styles.nowPlaying}>
+      <View
+        style={[
+          styles.artBadge,
+          {
+            backgroundColor: `${accent}26`,
+            borderColor: `${accent}55`,
+          },
+        ]}
+      >
+        {track?.artwork ? (
+          <Image source={{ uri: track.artwork }} style={styles.artImage} resizeMode="cover" />
+        ) : (
+          <Ionicons
+            name={
+              needsPermission
+                ? 'lock-open-outline'
+                : !track
+                ? 'musical-notes-outline'
+                : isPlaying
+                ? 'musical-notes'
+                : 'pause'
+            }
+            size={26}
+            color={needsPermission ? COLORS.accentAmber : accent}
+          />
+        )}
+      </View>
+      <View style={styles.trackInfo}>
+        <Text style={styles.trackTitle} numberOfLines={1}>
+          {needsPermission
+            ? 'Enable Live Track Info'
+            : track
+            ? track.title
+            : 'Nothing Playing'}
+        </Text>
+        <Text style={styles.trackArtist} numberOfLines={1}>
+          {needsPermission
+            ? 'Tap to grant Notification Access'
+            : track
+            ? `${track.artist} · ${track.sourceApp}`
+            : 'Play music on Spotify, YT Music, or BT Audio'}
+        </Text>
+      </View>
+    </View>
+  );
+
   return (
     <View style={styles.col}>
       <View style={styles.mediaCard}>
         <View style={styles.headerRow}>
-          <Ionicons name="musical-notes-outline" size={14} color={track.accentColor} />
+          <Ionicons name="musical-notes-outline" size={14} color={accent} />
           <Text style={styles.eyebrow}>MEDIA</Text>
         </View>
 
-        <View style={styles.nowPlaying}>
-          <View
-            style={[
-              styles.artBadge,
-              {
-                backgroundColor: `${track.accentColor}26`,
-                borderColor: `${track.accentColor}55`,
-              },
-            ]}
+        {needsPermission ? (
+          <TouchCard
+            onPress={onOpenMediaAccessSettings}
+            style={styles.permissionCard}
+            focusedStyle={styles.btnFocused}
+            accessibilityLabel="Grant Notification Access for live music details"
           >
-            <Ionicons
-              name={isPlaying ? 'musical-notes' : 'pause'}
-              size={26}
-              color={track.accentColor}
-            />
-          </View>
-          <View style={styles.trackInfo}>
-            <Text style={styles.trackTitle} numberOfLines={1}>
-              {track.title}
-            </Text>
-            <Text style={styles.trackArtist} numberOfLines={1}>
-              {track.artist} · {isNativeMedia ? 'Head Unit Audio' : track.sourceApp}
-            </Text>
-          </View>
-        </View>
+            {nowPlayingBody}
+          </TouchCard>
+        ) : (
+          nowPlayingBody
+        )}
 
         <View style={styles.controlsRow}>
           <TouchCard
@@ -190,6 +232,12 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     letterSpacing: 1.5,
   },
+  permissionCard: {
+    borderRadius: RADIUS.lg,
+    borderColor: 'rgba(251, 191, 36, 0.35)',
+    backgroundColor: 'rgba(251, 191, 36, 0.08)',
+    padding: 8,
+  },
   nowPlaying: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -202,7 +250,12 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
+    overflow: 'hidden',
     flexShrink: 0,
+  },
+  artImage: {
+    width: '100%',
+    height: '100%',
   },
   trackInfo: {
     flex: 1,

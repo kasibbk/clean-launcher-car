@@ -84,6 +84,32 @@ const withCarManifest = (config) =>
     ensureIntentCategory(mainIntentFilter, 'android.intent.category.HOME');
     ensureIntentCategory(mainIntentFilter, 'android.intent.category.DEFAULT');
 
+    mainApp.service = ensureArray(mainApp.service);
+    const serviceExists = mainApp.service.some(
+      (svc) => svc.$ && svc.$['android:name'] === '.MediaNotificationListenerService'
+    );
+    if (!serviceExists) {
+      mainApp.service.push({
+        $: {
+          'android:name': '.MediaNotificationListenerService',
+          'android:label': 'Clean Car Launcher Media Listener',
+          'android:permission': 'android.permission.BIND_NOTIFICATION_LISTENER_SERVICE',
+          'android:exported': 'true',
+        },
+        'intent-filter': [
+          {
+            action: [
+              {
+                $: {
+                  'android:name': 'android.service.notification.NotificationListenerService',
+                },
+              },
+            ],
+          },
+        ],
+      });
+    }
+
     return modConfig;
   });
 
@@ -107,7 +133,12 @@ const withCarNativeFiles = (config) =>
 
       fs.mkdirSync(targetDir, { recursive: true });
 
-      const files = ['CarLauncherModule.kt', 'CarLauncherPackage.kt'];
+      const files = [
+        'CarLauncherModule.kt',
+        'CarLauncherPackage.kt',
+        'MediaNotificationListenerService.kt',
+        'MediaSessionTracker.kt',
+      ];
       for (const fileName of files) {
         const src = path.join(projectRoot, 'native', 'android', fileName);
         if (!fs.existsSync(src)) {

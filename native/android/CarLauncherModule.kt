@@ -96,6 +96,7 @@ class CarLauncherModule(reactContext: ReactApplicationContext) :
   override fun getName(): String = "CarLauncher"
 
   override fun invalidate() {
+    MediaSessionTracker.stop()
     stopTelemetry()
     reactApplicationContext.removeActivityEventListener(this)
     executor.shutdownNow()
@@ -499,8 +500,68 @@ class CarLauncherModule(reactContext: ReactApplicationContext) :
   }
 
   @ReactMethod
+  fun hasMediaListenerAccess(promise: Promise) {
+    try {
+      promise.resolve(MediaSessionTracker.hasNotificationAccess(reactApplicationContext))
+    } catch (e: Exception) {
+      promise.reject("MEDIA_ACCESS_ERROR", e.localizedMessage ?: "Failed to check access", e)
+    }
+  }
+
+  @ReactMethod
+  fun openNotificationListenerSettings(promise: Promise) {
+    val intents = listOf(
+      Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS),
+      Intent(Settings.ACTION_SETTINGS)
+    )
+    for (intent in intents) {
+      try {
+        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        reactApplicationContext.startActivity(intent)
+        promise.resolve(true)
+        return
+      } catch (_: Exception) {
+        // Try next fallback
+      }
+    }
+    promise.resolve(false)
+  }
+
+  @ReactMethod
+  fun getNowPlaying(promise: Promise) {
+    try {
+      promise.resolve(MediaSessionTracker.getCurrentSnapshot(reactApplicationContext).toWritableMap())
+    } catch (e: Exception) {
+      promise.reject("NOW_PLAYING_ERROR", e.localizedMessage ?: "Failed to read media", e)
+    }
+  }
+
+  @ReactMethod
+  fun startMediaSessionTracking() {
+    MediaSessionTracker.start(reactApplicationContext) { snapshot ->
+      try {
+        reactApplicationContext
+          .getJSModule(DeviceEventManagerModule.RCTDeviceEventEmitter::class.java)
+          .emit("mediaSessionChanged", snapshot.toWritableMap())
+      } catch (_: Exception) {
+        // Ignore if JS bridge is tearing down
+      }
+    }
+  }
+
+  @ReactMethod
+  fun stopMediaSessionTracking() {
+    MediaSessionTracker.stop()
+  }
+
+  @ReactMethod
   fun sendMediaKey(action: String, promise: Promise) {
     try {
+      if (MediaSessionTracker.controlMedia(reactApplicationContext, action)) {
+        promise.resolve(true)
+        return
+      }
+
       val keyCode = when (action.uppercase()) {
         "PLAY_PAUSE" -> KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE
         "NEXT" -> KeyEvent.KEYCODE_MEDIA_NEXT

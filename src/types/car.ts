@@ -36,6 +36,20 @@ export interface MediaTrack {
   artist: string;
   sourceApp: string;
   accentColor: string;
+  artwork?: string;
+  packageName?: string;
+}
+
+export interface NowPlayingState {
+  hasPermission: boolean;
+  hasActiveSession: boolean;
+  title: string | null;
+  artist: string | null;
+  album: string | null;
+  sourceApp: string | null;
+  packageName: string | null;
+  isPlaying: boolean;
+  artwork: string | null;
 }
 
 export interface WallpaperPreset {
